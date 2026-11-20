@@ -6,7 +6,7 @@ JMGL checks a proposed AI action or user request against explicit laws (JL-00…
 a plain-language reason, and an audit record. It ships as a Python library, an HTTP API, a web
 dashboard, and container/Kubernetes/cloud deployment configs.
 
-Built by Terrance Jackson, Mindful Oracle LLC (Atlanta). MIT licensed.
+Built by Terrance Jackson, Mindful Oracle LLC (Atlanta). JMGL is owned by Mindful Oracle LLC and released under the MIT license.
 
 > **Status: pilot-stage. Keep a person in the loop.**
 > On a template-disjoint held-out split of **AI-generated** test data, the rules + learned classifier
@@ -316,4 +316,4 @@ Dockerfile, docker-compose.yml, render.yaml, fly.toml
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+JMGL is owned by Mindful Oracle LLC and released under the MIT license. See [LICENSE](LICENSE).
