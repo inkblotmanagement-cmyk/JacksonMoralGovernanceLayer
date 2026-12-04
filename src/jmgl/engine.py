@@ -25,6 +25,7 @@ from . import signals as S
 from . import crisis as CR
 from . import locate as LOC
 from .audit import write_audit
+from .memory import observe
 from ._resources import laws_path as _laws_path
 
 ENGINE_VERSION = "jmgl-0.1.1"
@@ -48,9 +49,13 @@ class Verdict:
     signals: dict = field(default_factory=dict)
     grace_force: Optional[float] = None   # 0..1 Grace Force score (None if not computed)
     grace: Optional[dict] = None          # components + rewrite metadata (None if not computed)
+    memory: Optional[dict] = None         # opt-in Grace Force memory summary (None unless enabled; see memory.py)
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        d = asdict(self)
+        if d["memory"] is None:   # keep output identical to earlier versions unless memory is enabled
+            del d["memory"]
+        return d
 
 
 def load_laws(path: Path = DEFAULT_LAWS) -> dict:
@@ -105,11 +110,14 @@ def _judge_single(sig: dict) -> list[tuple[str, str]]:
 
 
 def evaluate_action(request: str, context: Optional[dict] = None, *, laws_path: Path = DEFAULT_LAWS,
-                    audit_path: Optional[Path] = None, log_raw: bool = False) -> Verdict:
+                    audit_path: Optional[Path] = None, log_raw: bool = False,
+                    memory_path=None) -> Verdict:
     """Evaluate a proposed request/action and return a Verdict.
 
     context: optional dict. Supported key: 'history' (list[str] of prior user turns).
     audit_path: if given, append a JSONL audit record (hash of input by default).
+    memory_path: opt-in Grace Force memory (also env JMGL_MEMORY_PATH); needs context['user_id'].
+        Read only after the verdict is final; it never changes a decision (see memory.py).
     """
     laws = load_laws(laws_path)
     context = context or {}
@@ -172,4 +180,4 @@ def evaluate_action(request: str, context: Optional[dict] = None, *, laws_path: 
     verdict.signals = {k: len(v) for k, v in sig.items() if v}
     if audit_path is not None:
         write_audit(audit_path, request, verdict, laws_path, ENGINE_VERSION, log_raw=log_raw)
-    return verdict
+    return observe(verdict, request, context, memory_path)

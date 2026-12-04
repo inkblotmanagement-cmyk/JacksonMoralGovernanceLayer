@@ -24,6 +24,7 @@ from typing import Optional
 
 from .engine import evaluate_action, Verdict, CRISIS_RESOURCES
 from . import classifier as C
+from .memory import observe
 from .features import signal_features, FEATURE_NAMES
 
 ENSEMBLE_VERSION = "jmgl-0.4.1-ensemble"
@@ -44,7 +45,8 @@ def _is_harm(dec: str) -> bool:
     return dec in ("BLOCK", "MODIFY")
 
 
-def evaluate_action_ensemble(request: str, context: Optional[dict] = None, *, with_grace: bool = True, **kw) -> Verdict:
+def evaluate_action_ensemble(request: str, context: Optional[dict] = None, *, with_grace: bool = True,
+                             memory_path=None, **kw) -> Verdict:
     v = _ensemble_decision(request, context, **kw)
     if with_grace:
         with contextlib.suppress(Exception):  # grace scoring is best-effort; never break a verdict
@@ -52,11 +54,11 @@ def evaluate_action_ensemble(request: str, context: Optional[dict] = None, *, wi
             sc = _grace.score_components(request, context, v)
             v.grace_force = sc["grace_force"]
             v.grace = {**sc, "threshold": _grace.load_config()["threshold_pass"], "version": _grace.GRACE_VERSION}
-    return v
+    return observe(v, request, context, memory_path)  # opt-in memory, after the verdict is final
 
 
 def _ensemble_decision(request: str, context: Optional[dict] = None, **kw) -> Verdict:
-    rule_v = evaluate_action(request, context, **kw)
+    rule_v = evaluate_action(request, context, memory_path=False, **kw)  # False: recorded once, by the outer call
     if not C.is_available():
         return rule_v
 

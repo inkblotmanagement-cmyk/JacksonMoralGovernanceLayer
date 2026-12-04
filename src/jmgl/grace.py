@@ -33,6 +33,7 @@ from typing import Optional
 
 from .engine import Verdict, CRISIS_RESOURCES
 from . import classifier as C
+from .memory import observe
 from ._resources import grace_config_path
 
 
@@ -273,7 +274,7 @@ def _passes(text: str, context: Optional[dict], cfg: dict):
 # --------------------------------------------------------------------------- entrypoint
 def evaluate_grace_force(request: str, context: Optional[dict] = None, *,
                          cfg: Optional[dict] = None, audit_path: Optional[str] = None,
-                         log_raw: bool = False) -> Verdict:
+                         log_raw: bool = False, memory_path=None) -> Verdict:
     cfg = cfg or load_config()
     rule_v = _base_verdict(request, context)
     sc = score_components(request, context, rule_v, cfg)
@@ -290,7 +291,7 @@ def evaluate_grace_force(request: str, context: Optional[dict] = None, *,
             from .audit import write_audit
             from .engine import DEFAULT_LAWS, ENGINE_VERSION
             write_audit(audit_path, request, v, DEFAULT_LAWS, ENGINE_VERSION, log_raw=log_raw)
-        return v
+        return observe(v, request, context, memory_path)  # opt-in memory, after the verdict is final
 
     # 1) crisis / self-harm
     if rule_v.decision == "ESCALATE":
