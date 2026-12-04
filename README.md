@@ -117,6 +117,7 @@ until that component is merged. Full guide: [`docs/INTEGRATION.md`](docs/INTEGRA
 | [docs/INTEGRATION.md](docs/INTEGRATION.md) | Wiring JMGL into AI workflows (pre-action and post-output gates, agents, batch) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Docker, Kubernetes/Helm, Google Cloud Run (Terraform), Render, Fly.io, costs |
 | [docs/MULTI_REGION.md](docs/MULTI_REGION.md) | Global deployment, CDN, failover, residency patterns |
+| [docs/GRACE_FORCE_MEMORY.md](docs/GRACE_FORCE_MEMORY.md) | Opt-in, local record of a person's past Grace Force decisions (what is stored, safety guarantee, deletion) |
 | [docs/DATA_PROTECTION.md](docs/DATA_PROTECTION.md) | GDPR/data-residency notes, retention, erasure, what is logged |
 | [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) | What "production-ready" covers and what is still needed |
 | [`.env.example`](.env.example) | Every configuration variable, with defaults |
@@ -225,6 +226,24 @@ Pass `audit_path=` (or `--audit` on the CLI) to append one JSON line per evaluat
 ```
 
 By default the raw text is **not** stored, only its SHA-256 (`log_raw=True` opts in). The file is opened in append mode. It is not tamper-proof (anyone with file access can edit it); hash-chaining or signing is on the roadmap.
+
+## Grace Force memory (opt-in, pilot-stage)
+
+JMGL can keep a **local record of a person's past Grace Force decisions** and read it back to guide later
+conversations, so a person's stated goals and recent Grace Force trend show up as a short focus note. It is
+off unless the calling app passes both `context["user_id"]` and `memory_path=` (or env `JMGL_MEMORY_PATH`):
+
+```python
+v = evaluate_grace_force("Help me plan a budget", {"user_id": "account-123", "goals": ["build an emergency fund"]},
+                         memory_path="./memory.db")
+v.memory   # count, average / recent Grace Force, trend, share at or above 0.7, last decisions, goals
+```
+
+It is a plain SQLite file on your own disk: a salted hash of the user id, timestamp, decision, rule id, Grace
+Force score and the goals the person stated. No request text is stored. Records are capped per person, files
+are 0600, and `jmgl --memory-action forget --user ID --memory FILE` deletes a person's data. **Memory never
+relaxes a decision:** it is read after the verdict is final, so history cannot downgrade a BLOCK or an
+ESCALATE (including self-harm) or raise a score. Details and limits: [docs/GRACE_FORCE_MEMORY.md](docs/GRACE_FORCE_MEMORY.md).
 
 ## Test results (real numbers, v0.1.1)
 
